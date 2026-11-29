@@ -1,0 +1,64 @@
+name: hotel-cloud-native
+
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: hotel-kafka
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:29092:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,PLAINTEXT_HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+  event-consumer:
+    build:
+      context: ./services/event-consumer
+    image: hotel/event-consumer:latest
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      - kafka
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-localhost:29092}
+      KAFKA_TOPIC: ${KAFKA_TOPIC:-hotel-events}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AUDIT_LAMBDA_FUNCTION_NAME: ${AUDIT_LAMBDA_FUNCTION_NAME:-audit-trail-logger}
+      PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME: ${PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME:-payment-charge}
+      PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME: ${PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME:-payment-confirm}
+      AUDIT_GROUP_ID: ${AUDIT_GROUP_ID:-hotel-audit}
+      PAYMENT_CHARGE_GROUP_ID: ${PAYMENT_CHARGE_GROUP_ID:-payment-charge}
+      PAYMENT_CONFIRM_GROUP_ID: ${PAYMENT_CONFIRM_GROUP_ID:-payment-confirm}
+      AUDIT_HEALTH_PORT: ${AUDIT_HEALTH_PORT:-8081}
+      PAYMENT_CHARGE_HEALTH_PORT: ${PAYMENT_CHARGE_HEALTH_PORT:-8082}
+      PAYMENT_CONFIRM_HEALTH_PORT: ${PAYMENT_CONFIRM_HEALTH_PORT:-8083}
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: hotel-kafka-ui
+    restart: unless-stopped
+    depends_on:
+      - kafka
+    ports:
+      - "127.0.0.1:8084:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: hotel-events
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      DYNAMIC_CONFIG_ENABLED: "false"
+
+volumes:
+  kafka-data:
