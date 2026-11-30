@@ -238,8 +238,9 @@ Inspect it from an SSH tunnel rather than opening port `8084` publicly.
   data.
 - The deploy workflow reports Docker storage and prunes only build cache and
   dangling images before rebuilding. It does not prune volumes or images used
-  by running containers. If storage remains low, expand the EC2 EBS volume
-  before retrying.
+  by running containers. It requires at least 3 GiB free in the filesystem
+  containing Docker's data directory; if the check fails after an EBS resize,
+  grow the root partition/filesystem before retrying.
 - The consumers use separate group IDs so each group receives its own copy of
   relevant events.
 - Reservation writes still use SNS/SQS; Kafka is the parallel event stream for

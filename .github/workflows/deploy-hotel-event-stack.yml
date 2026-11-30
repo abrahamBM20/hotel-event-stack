@@ -86,6 +86,13 @@ jobs:
             sudo docker image prune --force
             echo "Docker storage after cleanup:"
             df -h "$DOCKER_ROOT"
+            AVAILABLE_KB=$(df -Pk "$DOCKER_ROOT" | awk 'NR==2 {print $4}')
+            MIN_FREE_KB=$((3 * 1024 * 1024))
+            if [ "$AVAILABLE_KB" -lt "$MIN_FREE_KB" ]; then
+              echo "Less than 3 GiB is available for Docker at $DOCKER_ROOT."
+              echo "Expand the EBS volume and grow the root filesystem before deploying."
+              exit 1
+            fi
             sudo --preserve-env=AWS_REGION,AUDIT_LAMBDA_FUNCTION_NAME,PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME,PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME docker compose up -d --build
             for port in 8081 8082 8083; do
               ready=0
