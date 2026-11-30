@@ -61,6 +61,23 @@ jobs:
             tar -xzf /tmp/hotel-event-stack/hotel-event-stack.tar.gz -C "$HOME/hotel-event-stack"
             cd "$HOME/hotel-event-stack"
             export AWS_REGION AUDIT_LAMBDA_FUNCTION_NAME PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME
+            if ! sudo docker compose version >/dev/null 2>&1; then
+              echo "Docker Compose plugin missing; installing it on Ubuntu."
+              if ! command -v apt-get >/dev/null 2>&1; then
+                echo "Cannot install Docker Compose automatically: apt-get is unavailable."
+                exit 1
+              fi
+              sudo apt-get update -y
+              if apt-cache show docker-compose-v2 >/dev/null 2>&1; then
+                sudo apt-get install -y docker-compose-v2
+              elif apt-cache show docker-compose-plugin >/dev/null 2>&1; then
+                sudo apt-get install -y docker-compose-plugin
+              else
+                echo "No Docker Compose v2 package was found in the configured apt repositories."
+                exit 1
+              fi
+            fi
+            sudo docker compose version
             sudo --preserve-env=AWS_REGION,AUDIT_LAMBDA_FUNCTION_NAME,PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME,PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME docker compose up -d --build
             for port in 8081 8082 8083; do
               ready=0

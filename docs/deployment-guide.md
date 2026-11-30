@@ -28,9 +28,11 @@ the BFF-to-rooms communication.
 
 ## 2. EC2 prerequisites
 
-Use one Ubuntu EC2 instance with Docker Engine and the Docker Compose plugin
-installed. Allow enough memory for Kafka and both Spring Boot services; a
-small-memory instance can run out of memory during builds or Kafka startup.
+Use one Ubuntu EC2 instance with Docker Engine installed. The deploy workflow
+checks for Docker Compose v2 and attempts to install the `docker-compose-v2`
+or `docker-compose-plugin` apt package if it is missing. Allow enough memory
+for Kafka and both Spring Boot services; a small-memory instance can run out
+of memory during builds or Kafka startup.
 
 Attach an EC2 instance profile that permits the event consumer to invoke only:
 
