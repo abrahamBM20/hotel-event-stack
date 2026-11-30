@@ -78,6 +78,14 @@ jobs:
               fi
             fi
             sudo docker compose version
+            DOCKER_ROOT=$(sudo docker info --format '{{.DockerRootDir}}')
+            echo "Docker storage before cleanup:"
+            df -h "$DOCKER_ROOT"
+            sudo docker system df
+            sudo docker builder prune --all --force
+            sudo docker image prune --force
+            echo "Docker storage after cleanup:"
+            df -h "$DOCKER_ROOT"
             sudo --preserve-env=AWS_REGION,AUDIT_LAMBDA_FUNCTION_NAME,PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME,PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME docker compose up -d --build
             for port in 8081 8082 8083; do
               ready=0

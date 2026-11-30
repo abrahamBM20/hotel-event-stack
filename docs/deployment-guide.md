@@ -31,8 +31,9 @@ the BFF-to-rooms communication.
 Use one Ubuntu EC2 instance with Docker Engine installed. The deploy workflow
 checks for Docker Compose v2 and attempts to install the `docker-compose-v2`
 or `docker-compose-plugin` apt package if it is missing. Allow enough memory
-for Kafka and both Spring Boot services; a small-memory instance can run out
-of memory during builds or Kafka startup.
+and EBS root-disk space for Kafka, Docker images, the BFF and both Spring Boot
+services. A small root volume can fill during image pulls/builds. The optional
+Kafka UI is excluded from normal deployment to reduce disk use.
 
 Attach an EC2 instance profile that permits the event consumer to invoke only:
 
@@ -66,7 +67,7 @@ resources on first deployment.
 | `80` | Rooms host port mapped to container `8080` | Preserve the existing Security Group rule; access depends on that rule |
 | `29092` | Kafka host listener, bound to `127.0.0.1` | Do not open |
 | `8081–8083` | Consumer health endpoints, loopback only | Do not open |
-| `8084` | Kafka UI, loopback only | Do not open |
+| `8084` | Optional Kafka UI, loopback only | Do not open |
 
 ### API Gateway to BFF connectivity
 
@@ -222,13 +223,23 @@ curl -i http://127.0.0.1:80/api/health
 ```
 
 The consumer health checks and Kafka UI are local diagnostics only. If needed,
-inspect the UI from an SSH tunnel rather than opening port `8084` publicly.
+start the UI only when disk space permits:
+
+```bash
+sudo docker compose --profile diagnostics up -d kafka-ui
+```
+
+Inspect it from an SSH tunnel rather than opening port `8084` publicly.
 
 ## 7. Operational notes
 
 - Kafka data persists in the `kafka-data` Docker volume. Do not remove that
   volume when updating images unless you intentionally want to erase broker
   data.
+- The deploy workflow reports Docker storage and prunes only build cache and
+  dangling images before rebuilding. It does not prune volumes or images used
+  by running containers. If storage remains low, expand the EC2 EBS volume
+  before retrying.
 - The consumers use separate group IDs so each group receives its own copy of
   relevant events.
 - Reservation writes still use SNS/SQS; Kafka is the parallel event stream for

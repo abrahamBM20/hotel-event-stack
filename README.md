@@ -29,7 +29,7 @@ API Gateway integration target and the BFF's listening port.
 
 - Kafka in KRaft mode with a persistent Docker volume.
 - One Node.js container running three Kafka consumer groups.
-- A Kafka UI bound to loopback for local diagnostics only.
+- An optional Kafka UI diagnostics profile, disabled during normal deployment to save disk.
 - A GitHub Actions workflow that tests, copies and deploys this stack to EC2.
 
 The BFF and rooms microservice remain in their own repositories and keep their
@@ -44,12 +44,15 @@ in [the deployment guide](docs/deployment-guide.md).
 | `80` | ms-hotel-rooms host mapping to container `8080` | BFF calls `http://localhost:80`; external reachability depends on the existing Security Group |
 | `29092` | Kafka host listener | Loopback only; BFF and consumers connect locally |
 | `8081–8083` | Consumer health checks | Loopback only |
-| `8084` | Kafka UI | Loopback only |
+| `8084` | Optional Kafka UI | Loopback only; not started by default |
 | `22` | SSH deployment | Restrict access; see deployment guide |
 
 Do not open Kafka, consumer health-check or Kafka UI ports in the EC2 Security
 Group. This stack does not change the existing BFF-to-rooms URL or the rooms
 port mapping.
+
+To start the optional UI manually when disk space permits, run
+`sudo docker compose --profile diagnostics up -d kafka-ui` on EC2.
 
 ## Create your GitHub repository
 

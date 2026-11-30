@@ -48,6 +48,8 @@ services:
       PAYMENT_CONFIRM_HEALTH_PORT: ${PAYMENT_CONFIRM_HEALTH_PORT:-8083}
 
   kafka-ui:
+    profiles:
+      - diagnostics
     image: provectuslabs/kafka-ui:latest
     container_name: hotel-kafka-ui
     restart: unless-stopped
