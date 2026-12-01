@@ -16,7 +16,6 @@ async function main() {
 
   for (const consumer of consumers) {
     consumer.start()
-      .then(() => { consumer.started = true; })
       .catch((error) => {
         console.error(`Kafka consumer ${consumer.serviceName} stopped:`, error);
         process.exit(1);
