@@ -17,6 +17,7 @@ jobs:
       AUDIT_LAMBDA_FUNCTION_NAME: ${{ vars.AUDIT_LAMBDA_FUNCTION_NAME || 'audit-trail-logger' }}
       PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME: ${{ vars.PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME || 'payment-charge' }}
       PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME: ${{ vars.PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME || 'payment-confirm' }}
+      KPI_METRICS_LAMBDA_FUNCTION_NAME: ${{ vars.KPI_METRICS_LAMBDA_FUNCTION_NAME || 'metric-aggregator' }}
 
     steps:
       - name: Checkout
@@ -50,17 +51,18 @@ jobs:
           AUDIT_LAMBDA_FUNCTION_NAME: ${{ env.AUDIT_LAMBDA_FUNCTION_NAME }}
           PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME: ${{ env.PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME }}
           PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME: ${{ env.PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME }}
+          KPI_METRICS_LAMBDA_FUNCTION_NAME: ${{ env.KPI_METRICS_LAMBDA_FUNCTION_NAME }}
         with:
           host: ${{ vars.EC2_HOST }}
           username: ${{ vars.EC2_USER || 'ubuntu' }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: AWS_REGION,AUDIT_LAMBDA_FUNCTION_NAME,PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME,PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME
+          envs: AWS_REGION,AUDIT_LAMBDA_FUNCTION_NAME,PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME,PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME,KPI_METRICS_LAMBDA_FUNCTION_NAME
           script: |
             set -eu
             install -d "$HOME/hotel-event-stack"
             tar -xzf /tmp/hotel-event-stack/hotel-event-stack.tar.gz -C "$HOME/hotel-event-stack"
             cd "$HOME/hotel-event-stack"
-            export AWS_REGION AUDIT_LAMBDA_FUNCTION_NAME PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME
+            export AWS_REGION AUDIT_LAMBDA_FUNCTION_NAME PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME KPI_METRICS_LAMBDA_FUNCTION_NAME
             if ! sudo docker compose version >/dev/null 2>&1; then
               echo "Docker Compose plugin missing; installing it on Ubuntu."
               if ! command -v apt-get >/dev/null 2>&1; then
@@ -93,8 +95,8 @@ jobs:
               echo "Expand the EBS volume and grow the root filesystem before deploying."
               exit 1
             fi
-            sudo --preserve-env=AWS_REGION,AUDIT_LAMBDA_FUNCTION_NAME,PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME,PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME docker compose up -d --build
-            for port in 8081 8082 8083; do
+            sudo --preserve-env=AWS_REGION,AUDIT_LAMBDA_FUNCTION_NAME,PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME,PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME,KPI_METRICS_LAMBDA_FUNCTION_NAME docker compose up -d --build
+            for port in 8081 8082 8083 8085; do
               ready=0
               for attempt in $(seq 1 36); do
                 if curl -fsS "http://127.0.0.1:${port}/health" >/dev/null; then ready=1; break; fi

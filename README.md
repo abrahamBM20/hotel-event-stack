@@ -19,7 +19,9 @@ Kafka hotel-events
     ├── hotel-audit group ── audit-trail-logger Lambda ── DynamoDB
     ├── payment-charge group ── payment-charge Lambda
     │                              └── publishes payment.charge.completed
-    └── payment-confirm group ── payment-confirm Lambda
+    ├── payment-confirm group ── payment-confirm Lambda ── Supabase
+    │                            └── publishes payment.confirmed
+    └── hotel-kpi-analytics group ── metric-aggregator Lambda ── DynamoDB KPI
 ```
 
 The browser calls **API Gateway**, not EC2 port `8080`. Port `8080` is the
@@ -28,7 +30,7 @@ API Gateway integration target and the BFF's listening port.
 ## What this repository deploys
 
 - Kafka in KRaft mode with a persistent Docker volume.
-- One Node.js container running three Kafka consumer groups.
+- One Node.js container running four Kafka consumer groups.
 - An optional Kafka UI diagnostics profile, disabled during normal deployment to save disk.
 - A GitHub Actions workflow that tests, copies and deploys this stack to EC2.
 
@@ -43,7 +45,7 @@ in [the deployment guide](docs/deployment-guide.md).
 | `8080` | BFF | API Gateway integration; do not configure Vercel to call this port |
 | `80` | ms-hotel-rooms host mapping to container `8080` | BFF calls `http://localhost:80`; external reachability depends on the existing Security Group |
 | `29092` | Kafka host listener | Loopback only; BFF and consumers connect locally |
-| `8081–8083` | Consumer health checks | Loopback only |
+| `8081–8083`, `8085` | Consumer health checks | Loopback only |
 | `8084` | Optional Kafka UI | Loopback only; not started by default |
 | `22` | SSH deployment | Restrict access; see deployment guide |
 

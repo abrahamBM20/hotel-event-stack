@@ -38,4 +38,25 @@ function makeChargeCompletedEvent(sourceEvent, result) {
   };
 }
 
-module.exports = { makeChargeCompletedEvent, parseEvent };
+function makePaymentConfirmedEvent(sourceEvent, result) {
+  const paymentId = sourceEvent.body.paymentId;
+  if (!paymentId || result.status !== "CONFIRMED") {
+    throw new Error("Payment confirmation result is missing a confirmed paymentId");
+  }
+
+  return {
+    eventId: `${paymentId}:confirmed`,
+    type: "payment.confirmed",
+    occurredAt: new Date().toISOString(),
+    body: {
+      paymentId,
+      reservationId: result.reservationId || sourceEvent.body.reservationId,
+      amount: result.amount ?? sourceEvent.body.amount,
+      currency: result.currency || sourceEvent.body.currency,
+      status: result.status,
+      mode: result.mode || "SIMULATED",
+    },
+  };
+}
+
+module.exports = { makeChargeCompletedEvent, makePaymentConfirmedEvent, parseEvent };

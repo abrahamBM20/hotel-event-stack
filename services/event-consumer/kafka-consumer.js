@@ -2,7 +2,11 @@
 
 const { InvokeCommand, LambdaClient } = require("@aws-sdk/client-lambda");
 const { Kafka } = require("kafkajs");
-const { makeChargeCompletedEvent, parseEvent } = require("./event-utils");
+const {
+  makeChargeCompletedEvent,
+  makePaymentConfirmedEvent,
+  parseEvent,
+} = require("./event-utils");
 
 const AWS_REGION = process.env.AWS_REGION || "us-east-1";
 const KAFKA_TOPIC = process.env.KAFKA_TOPIC || "hotel-events";
@@ -120,6 +124,21 @@ async function publishChargeCompleted(event, result) {
   });
 }
 
+async function publishPaymentConfirmed(event, result) {
+  if (!producerConnected) {
+    await completionProducer.connect();
+    producerConnected = true;
+  }
+  const confirmation = makePaymentConfirmedEvent(event, result);
+  await completionProducer.send({
+    topic: KAFKA_TOPIC,
+    messages: [{
+      key: event.body.paymentId,
+      value: JSON.stringify(confirmation),
+    }],
+  });
+}
+
 function createConsumers() {
   const audit = createConsumer({
     serviceName: "audit-event-consumer",
@@ -142,9 +161,21 @@ function createConsumers() {
     healthPort: Number(process.env.PAYMENT_CONFIRM_HEALTH_PORT || 8083),
     functionEnv: "PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME",
     accepts: (type) => type === "payment.charge.completed",
+    afterInvoke: publishPaymentConfirmed,
+  });
+  const metrics = createConsumer({
+    serviceName: "hotel-kpi-analytics-consumer",
+    groupId: process.env.KPI_GROUP_ID || "hotel-kpi-analytics",
+    healthPort: Number(process.env.KPI_HEALTH_PORT || 8085),
+    functionEnv: "KPI_METRICS_LAMBDA_FUNCTION_NAME",
+    accepts: (type) => [
+      "reservation.requested",
+      "reservation.status-changed",
+      "payment.confirmed",
+    ].includes(type),
   });
 
-  return [audit, charge, confirm];
+  return [audit, charge, confirm, metrics];
 }
 
 async function disconnectProducer() {

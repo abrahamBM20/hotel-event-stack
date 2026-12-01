@@ -2,7 +2,11 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { makeChargeCompletedEvent, parseEvent } = require("./event-utils");
+const {
+  makeChargeCompletedEvent,
+  makePaymentConfirmedEvent,
+  parseEvent,
+} = require("./event-utils");
 
 test("parseEvent validates the shared event envelope", () => {
   const parsed = parseEvent('{"eventId":"e1","type":"payment.requested","body":{"paymentId":"p1"}}');
@@ -23,4 +27,18 @@ test("charge completion is keyed by payment ID and carries only simulated result
   assert.equal(event.body.mode, "SIMULATED");
   assert.equal(event.body.chargeReference, "SIM-p1");
   assert.throws(() => makeChargeCompletedEvent({ body: {} }, {}), /paymentId/);
+});
+
+test("payment confirmation is emitted only after the database confirms it", () => {
+  const event = makePaymentConfirmedEvent({
+    body: { paymentId: "p1", reservationId: "r1", amount: 25, currency: "USD" },
+  }, { status: "CONFIRMED", mode: "SIMULATED" });
+
+  assert.equal(event.eventId, "p1:confirmed");
+  assert.equal(event.type, "payment.confirmed");
+  assert.equal(event.body.reservationId, "r1");
+  assert.throws(
+    () => makePaymentConfirmedEvent({ body: { paymentId: "p1" } }, { status: "FAILED" }),
+    /confirmed/,
+  );
 });

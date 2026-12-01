@@ -36,7 +36,7 @@ No se inyectan `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` ni `AWS_SESSION_TOKE
 
 El role de EC2 (`LabRole` en Learner Lab) necesita `lambda:InvokeFunction` solo para las
 tres funciones indicadas en `infra/ec2-lambda-invoke-policy.json`. Los health checks
-escuchan en `127.0.0.1:8081`, `:8082` y `:8083`; no publiques estos puertos en el Security
+escuchan en `127.0.0.1:8081`, `:8082`, `:8083` y `:8085`; no publiques estos puertos en el Security
 Group. La UI Kafka queda en `127.0.0.1:8084`.
 
 ## Despliegue CI/CD
@@ -47,10 +47,11 @@ En Settings → Secrets and variables → Actions del repositorio:
 - Variable `EC2_USER`: usuario SSH (`ubuntu` o `ec2-user`).
 - Secret `EC2_SSH_KEY`: llave privada de EC2.
 - Variables opcionales: `AWS_REGION` (default `us-east-1`), `AUDIT_LAMBDA_FUNCTION_NAME`,
-  `PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME` y `PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME`.
+  `PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME`, `PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME` y
+  `KPI_METRICS_LAMBDA_FUNCTION_NAME`.
 
 `.github/workflows/deploy-hotel-event-stack.yml` ejecuta `npm test`, valida Compose, copia el
-stack a `~/hotel-event-stack`, lo construye y comprueba los tres endpoints. BFF debe estar
+stack a `~/hotel-event-stack`, lo construye y comprueba los cuatro endpoints. BFF debe estar
 desplegado con `KAFKA_BOOTSTRAP_SERVERS=localhost:29092`.
 
 No usar `scripts/deploy.sh` ni `scripts/deploy.ps1` para actualizar este stack integrado:
@@ -68,6 +69,7 @@ sudo docker compose logs --tail 100 event-consumer
 curl -fsS http://127.0.0.1:8081/health
 curl -fsS http://127.0.0.1:8082/health
 curl -fsS http://127.0.0.1:8083/health
+curl -fsS http://127.0.0.1:8085/health
 ```
 
 Iniciar un pago en el frontend desde una reserva ya persistida. La solicitud debe producir

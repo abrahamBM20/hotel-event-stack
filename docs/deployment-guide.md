@@ -13,7 +13,7 @@ React on Vercel
        -> ms-hotel-rooms at http://localhost:80
        -> SNS/SQS for reservation writes
        -> Kafka at localhost:29092 for audit/payment events
-            -> three consumer groups invoke their corresponding Lambdas
+            -> four consumer groups invoke their corresponding Lambdas
 ```
 
 The frontend must use the API Gateway URL in its Vercel environment variables.
@@ -40,6 +40,7 @@ Attach an EC2 instance profile that permits the event consumer to invoke only:
 - `audit-trail-logger`
 - `payment-charge`
 - `payment-confirm`
+- `metric-aggregator`
 
 The template is `infra/ec2-lambda-invoke-policy.json`. Replace `ACCOUNT_ID`
 and adjust the region if necessary before attaching the policy to the instance
@@ -66,7 +67,7 @@ resources on first deployment.
 | `8080` | BFF, API Gateway integration | Required for a direct public HTTP integration; see security note below |
 | `80` | Rooms host port mapped to container `8080` | Preserve the existing Security Group rule; access depends on that rule |
 | `29092` | Kafka host listener, bound to `127.0.0.1` | Do not open |
-| `8081–8083` | Consumer health endpoints, loopback only | Do not open |
+| `8081–8083`, `8085` | Consumer health endpoints, loopback only | Do not open |
 | `8084` | Optional Kafka UI, loopback only | Do not open |
 
 ### API Gateway to BFF connectivity
@@ -114,6 +115,7 @@ key can be added to multiple repositories.
 | `AUDIT_LAMBDA_FUNCTION_NAME` | `audit-trail-logger` |
 | `PAYMENT_CHARGE_LAMBDA_FUNCTION_NAME` | `payment-charge` |
 | `PAYMENT_CONFIRM_LAMBDA_FUNCTION_NAME` | `payment-confirm` |
+| `KPI_METRICS_LAMBDA_FUNCTION_NAME` | `metric-aggregator` |
 
 **Secret**
 
@@ -131,7 +133,11 @@ The current workflow uses a different host variable name from this repository.
 **Variable:** `TARGET_HOST_IP` — the same EC2 address as `EC2_HOST`.
 
 **Secrets:** `EC2_SSH_KEY`, `GH_CR_PAT`, `COGNITO_ISSUER_URI`,
-`API_GATEWAY_SECRET`, `AWS_REGION`, `SNS_RESERVATION_TOPIC_ARN`.
+`API_GATEWAY_SECRET`, `AWS_REGION`, `SNS_RESERVATION_TOPIC_ARN`,
+`RESERVATIONS_QUERY_TOKEN`.
+
+**Variable (optional):** `RESERVATION_QUERY_LAMBDA_FUNCTION_NAME`, default
+`reservation-query`. The instance role must allow invoking that Lambda.
 
 `GH_CR_PAT` needs permission to pull the BFF image from GHCR. The EC2 role also
 needs permission to publish to the reservation SNS topic. The workflow sets
@@ -157,12 +163,14 @@ The Lambda workflows currently expect these **secrets**:
 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `DATABASE_URL`,
 `DATABASE_SSL`, `SES_FROM_EMAIL`, `LAMBDA_RECORDER_FUNCTION_NAME`,
 `LAMBDA_STATUS_FUNCTION_NAME`, `PAYMENT_CHARGE_FUNCTION_NAME`,
-`PAYMENT_CONFIRM_FUNCTION_NAME`, `AUDIT_LAMBDA_FUNCTION_NAME`.
+`PAYMENT_CONFIRM_FUNCTION_NAME`, `AUDIT_LAMBDA_FUNCTION_NAME`,
+`RESERVATIONS_QUERY_TOKEN`.
 
 Also add the Actions **variable** `AUDIT_TABLE_NAME`, normally
-`hotel-event-audit`. Use the function names already created in AWS. The Lambda
-roles separately need permissions for SQS, SES, DynamoDB and database access
-as appropriate.
+`hotel-event-audit`, plus `KPI_TABLE_NAME=hotel-kpi-dashboard` and
+`KPI_METRICS_LAMBDA_FUNCTION_NAME=metric-aggregator`. Use the function names
+already created in AWS. The Lambda roles separately need permissions for SQS,
+SES, DynamoDB and Lambda invocation as appropriate.
 
 **Learner Lab warning:** the Lambda workflows use AWS access keys for deployment.
 Learner Lab credentials expire when the lab session ends, so deployments will
@@ -202,7 +210,7 @@ or a direct EC2 URL in Vercel.
    supply `X-Secret-Gateway`.
 8. Configure Vercel with the API Gateway URL and Cognito client settings.
 9. Test health, rooms CRUD, reservation creation, email, simulated payments
-   and DynamoDB audit records.
+   and DynamoDB audit records and dashboard KPIs.
 
 The `hotel-event-stack` workflow triggers on changes to `docker-compose.yml`,
 `services/event-consumer/**` or its workflow file on `main`; it also supports
@@ -218,6 +226,7 @@ sudo docker compose logs --tail 100 event-consumer
 curl -fsS http://127.0.0.1:8081/health
 curl -fsS http://127.0.0.1:8082/health
 curl -fsS http://127.0.0.1:8083/health
+curl -fsS http://127.0.0.1:8085/health
 curl -i http://127.0.0.1:8080/api/health
 curl -i http://127.0.0.1:80/api/health
 ```
