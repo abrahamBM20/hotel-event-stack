@@ -7,7 +7,8 @@
       "Resource": [
         "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:audit-trail-logger",
         "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:payment-charge",
-        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:payment-confirm"
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:payment-confirm",
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:metric-aggregator"
       ]
     }
   ]

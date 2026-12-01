@@ -133,11 +133,12 @@ The current workflow uses a different host variable name from this repository.
 **Variable:** `TARGET_HOST_IP` — the same EC2 address as `EC2_HOST`.
 
 **Secrets:** `EC2_SSH_KEY`, `GH_CR_PAT`, `COGNITO_ISSUER_URI`,
-`API_GATEWAY_SECRET`, `AWS_REGION`, `SNS_RESERVATION_TOPIC_ARN`,
-`RESERVATIONS_QUERY_TOKEN`.
+`API_GATEWAY_SECRET`, `AWS_REGION`, `SNS_RESERVATION_TOPIC_ARN`.
 
-**Variable (optional):** `RESERVATION_QUERY_LAMBDA_FUNCTION_NAME`, default
-`reservation-query`. The instance role must allow invoking that Lambda.
+**Variable (optional):** `KPI_TABLE_NAME`, default `hotel-kpi-dashboard`. The EC2 instance
+profile used by the BFF must have `dynamodb:GetItem` and `dynamodb:Query` on that table; the
+least-privilege policy template is in the BFF repository at
+`infra/ec2-dashboard-dynamodb-read-policy.json`.
 
 `GH_CR_PAT` needs permission to pull the BFF image from GHCR. The EC2 role also
 needs permission to publish to the reservation SNS topic. The workflow sets

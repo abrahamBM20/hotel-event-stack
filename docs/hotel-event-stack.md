@@ -35,7 +35,7 @@ Esto mantiene el broker fuera de Internet y permite al AWS SDK leer el instance 
 No se inyectan `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` ni `AWS_SESSION_TOKEN`.
 
 El role de EC2 (`LabRole` en Learner Lab) necesita `lambda:InvokeFunction` solo para las
-tres funciones indicadas en `infra/ec2-lambda-invoke-policy.json`. Los health checks
+cuatro funciones indicadas en `infra/ec2-lambda-invoke-policy.json`. Los health checks
 escuchan en `127.0.0.1:8081`, `:8082`, `:8083` y `:8085`; no publiques estos puertos en el Security
 Group. La UI Kafka queda en `127.0.0.1:8084`.
 
